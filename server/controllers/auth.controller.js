@@ -29,14 +29,19 @@ async function verifyGoogleUser(token) {
 }
 
 export const googleAuth=async (req,res)=>{
+let stage = "VERIFY_PROVIDER"
 try {
     const account = await verifyGoogleUser(req.body?.idToken)
     if (!account) return res.status(401).json({message:"Google verification failed"})
     const {email,name,picture} = account
+    stage = "SESSION_SETUP"
+    if (!process.env.JWT_SECRET?.trim()) throw new Error("Missing JWT_SECRET")
+    stage = "ACCOUNT_STORE"
     const user = await User.findOneAndUpdate({email},
         {$setOnInsert:{email,name:name || email,avatar:picture}},
         {upsert:true,new:true,runValidators:true})
-    const token=await jwt.sign({id:user._id},process.env.JWT_SECRET,{expiresIn:"7d"})
+    stage = "SESSION_SETUP"
+    const token=jwt.sign({id:user._id},process.env.JWT_SECRET,{expiresIn:"7d"})
 
     res.cookie("token",token,{
         httpOnly:true,
@@ -48,10 +53,10 @@ try {
     return res.status(200).json(user)
 } catch (error) {
     
-    if (error instanceof jwt.JsonWebTokenError && req.body?.idToken && process.env.JWT_SECRET)
+    if (stage === "VERIFY_PROVIDER" && error instanceof jwt.JsonWebTokenError)
         return res.status(401).json({message:"Google verification failed"})
-    console.error("Google login failed",error.name,error.code)
-    return res.status(500).json({message:"Sign-in temporarily unavailable"})
+    console.error("Google login failed",stage,error.name,error.code || error.cause?.code)
+    return res.status(503).json({code:stage,message:"Sign-in temporarily unavailable"})
 }
 }
 

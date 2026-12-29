@@ -5,7 +5,9 @@ const connectDb=async ()=>{
         await mongoose.connect(process.env.MONGODB_URL)
         console.log("db connected")
     } catch (error) {
-        console.log("db error")
+        console.error("db error", process.env.MONGODB_URL ? error.name : "MONGODB_URL missing", error.code)
+        // Mongoose retries dropped connections, but an initial failure needs a retry.
+        setTimeout(connectDb, 30000).unref()
     }
 }
 

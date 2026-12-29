@@ -37,15 +37,18 @@ const dispatch=useDispatch()
                 return
             }
             const messages = {
+                ACCOUNT_STORE: "We couldn’t load your account from the database. Please try again shortly.",
+                SESSION_SETUP: "The server couldn’t create a session. Please contact the site owner.",
+                VERIFY_PROVIDER: "The server couldn’t reach Google to verify your sign-in. Please try again.",
                 "auth/unauthorized-domain": "Google sign-in isn’t enabled for " + location.hostname + ". Please contact the site owner.",
                 "auth/popup-blocked": "Allow pop-ups for this site, then try again.",
                 "auth/popup-closed-by-user": "Sign-in was cancelled. Try again when ready.",
                 "auth/network-request-failed": "Check your connection and try again.",
                 "auth/operation-not-allowed": "Google sign-in is disabled. Please contact the site owner."
             }
-            setMessage(messages[error.code] || (error.response?.status === 401
+            setMessage(messages[error.response?.data?.code] || messages[error.code] || (error.response?.status === 401
                 ? "Google account verification failed. Please sign in again."
-                : "Couldn’t complete sign-in. Please try again in a moment."))
+                : "Couldn’t complete sign-in. Error " + (error.response?.status || error.code || "unknown")))
             console.warn("Google sign-in failed",error.code,error.response?.status)
         } finally {
             setBusy(false)

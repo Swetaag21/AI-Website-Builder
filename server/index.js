@@ -31,6 +31,7 @@
 //     connectDb()
 // })
 import "dotenv/config"
+import mongoose from "mongoose"
 import express from "express"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
@@ -69,7 +70,11 @@ app.use("/api/website", websiteRouter)
 app.use("/api/billing", billingRouter)
 
 app.get("/api/health", (req, res) => {
-  res.json({ status: "ok" })
+  res.set("Cache-Control", "no-store").json({
+    status: "ok",
+    accountStore: mongoose.connection.readyState === 1 ? "ready" : "unavailable",
+    sessions: process.env.JWT_SECRET?.trim() ? "configured" : "unavailable"
+  })
 })
 
 app.use("/api", (req, res) => {
