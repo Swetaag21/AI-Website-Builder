@@ -5,9 +5,11 @@ import { auth, provider } from '../firebase'
 import axios from "axios"
 import { serverUrl } from '../App'
 import { useDispatch } from 'react-redux'
+import { useNavigate } from 'react-router-dom'
 import { setUserData } from '../redux/userSlice'
 function LoginModal({ open, onClose }) {
 const dispatch=useDispatch()
+    const navigate = useNavigate()
     const [busy,setBusy] = React.useState(false)
     const [message,setMessage] = React.useState("")
     const handleGoogleAuth=async ()=>{
@@ -19,9 +21,21 @@ const dispatch=useDispatch()
             const {data}=await axios.post(`${serverUrl}/api/auth/google`,{
                 idToken:await result.user.getIdToken()
             },{withCredentials:true})
-            dispatch(setUserData(data))
+            const session = await axios.get(`${serverUrl}/api/user/me`, {withCredentials:true, timeout:15000})
+            if (!data?._id || session.data?._id !== data._id) {
+                setMessage("Couldn’t confirm your session. Refresh the page and try again.")
+                return
+            }
+            dispatch(setUserData(session.data))
             onClose()
+            navigate("/dashboard", {replace:true})
         } catch (error) {
+            if (error.config?.url?.endsWith("/api/user/me")) {
+                setMessage(error.response?.status === 400
+                    ? "Your session cookie is missing. Allow cookies for this site and try again."
+                    : "Couldn’t confirm your session. Refresh the page and try again.")
+                return
+            }
             const messages = {
                 "auth/unauthorized-domain": "Google sign-in isn’t enabled for " + location.hostname + ". Please contact the site owner.",
                 "auth/popup-blocked": "Allow pop-ups for this site, then try again.",
