@@ -1,17 +1,41 @@
 import User from "../models/user.model.js"
 import jwt from "jsonwebtoken"
+
+const project = "aiwebsite-402c9"
+let certificates = {}
+let expires = 0
+
+async function verifyGoogleUser(token) {
+    if (typeof token !== "string") return null
+    const header = jwt.decode(token, {complete:true})?.header
+    if (header?.alg !== "RS256" || typeof header.kid !== "string") return null
+    if (Date.now() >= expires) {
+        const response = await fetch("https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com",
+            {signal:AbortSignal.timeout(8000)})
+        if (!response.ok) throw new Error("Firebase certificates unavailable")
+        certificates = await response.json()
+        const age = response.headers.get("cache-control")?.match(/max-age=(\d+)/)?.[1]
+        expires = Date.now() + Number(age || 0)*1000
+    }
+    if (!Object.hasOwn(certificates,header.kid)) return null
+    const claims = jwt.verify(token,certificates[header.kid],{
+        algorithms:["RS256"], audience:project, issuer:"https://securetoken.google.com/"+project
+    })
+    const now = Date.now()/1000
+    if (!claims.sub || !(claims.exp > now) || !(claims.iat <= now) || !(claims.auth_time <= now)
+        || claims.firebase?.sign_in_provider !== "google.com" || claims.email_verified !== true
+        || !claims.email) return null
+    return claims
+}
+
 export const googleAuth=async (req,res)=>{
 try {
-    const {name,email,avatar}=req.body
-    if(!email){
-        return res.status(400).json({
-            message:"email is required"
-        })
-    }
-    const user=await User.findOne({email})
-    if(!user){
-      user=await User.create({name,email,avatar})
-    }
+    const account = await verifyGoogleUser(req.body?.idToken)
+    if (!account) return res.status(401).json({message:"Google verification failed"})
+    const {email,name,picture} = account
+    const user = await User.findOneAndUpdate({email},
+        {$setOnInsert:{email,name:name || email,avatar:picture}},
+        {upsert:true,new:true,runValidators:true})
     const token=await jwt.sign({id:user._id},process.env.JWT_SECRET,{expiresIn:"7d"})
 
     res.cookie("token",token,{
@@ -24,7 +48,10 @@ try {
     return res.status(200).json(user)
 } catch (error) {
     
-    return res.status(500).json({message:`google auth error ${error}`})
+    if (error instanceof jwt.JsonWebTokenError && req.body?.idToken && process.env.JWT_SECRET)
+        return res.status(401).json({message:"Google verification failed"})
+    console.error("Google login failed",error.name,error.code)
+    return res.status(500).json({message:"Sign-in temporarily unavailable"})
 }
 }
 

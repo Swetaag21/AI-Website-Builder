@@ -8,18 +8,33 @@ import { useDispatch } from 'react-redux'
 import { setUserData } from '../redux/userSlice'
 function LoginModal({ open, onClose }) {
 const dispatch=useDispatch()
+    const [busy,setBusy] = React.useState(false)
+    const [message,setMessage] = React.useState("")
     const handleGoogleAuth=async ()=>{
+        if (busy) return
+        setBusy(true)
+        setMessage("")
         try {
             const result=await signInWithPopup(auth,provider)
             const {data}=await axios.post(`${serverUrl}/api/auth/google`,{
-                name:result.user.displayName,
-                email:result.user.email,
-                avatar:result.user.photoURL
+                idToken:await result.user.getIdToken()
             },{withCredentials:true})
             dispatch(setUserData(data))
             onClose()
         } catch (error) {
-            console.log(error)
+            const messages = {
+                "auth/unauthorized-domain": "Google sign-in isn’t enabled for " + location.hostname + ". Please contact the site owner.",
+                "auth/popup-blocked": "Allow pop-ups for this site, then try again.",
+                "auth/popup-closed-by-user": "Sign-in was cancelled. Try again when ready.",
+                "auth/network-request-failed": "Check your connection and try again.",
+                "auth/operation-not-allowed": "Google sign-in is disabled. Please contact the site owner."
+            }
+            setMessage(messages[error.code] || (error.response?.status === 401
+                ? "Google account verification failed. Please sign in again."
+                : "Couldn’t complete sign-in. Please try again in a moment."))
+            console.warn("Google sign-in failed",error.code,error.response?.status)
+        } finally {
+            setBusy(false)
         }
     }
     return (
@@ -72,15 +87,18 @@ const dispatch=useDispatch()
                                     whileHover={{ scale: 1.04 }}
                                     whileTap={{ scale: 0.96 }}
                                     onClick={handleGoogleAuth}
+                                    disabled={busy}
+                                    aria-busy={busy}
                                     className="group relative w-full h-13 rounded-xl bg-white text-black font-semibold shadow-xl overflow-hidden"
                                 >
 
                                     <div className='relative flex items-center justify-center gap-3'>
                                         <img src="https://www.svgrepo.com/show/303108/google-icon-logo.svg" alt="" className='h-5 w-5' />
-                                        Continue with Google
+                                        {busy ? "Signing in…" : "Continue with Google"}
                                     </div>
 
                                 </motion.button>
+                                {message && <p role="alert" className="mt-4 text-sm text-rose-300">{message}</p>}
 
                                 <div className='flex items-center gap-4 my-10'>
                                     <div className='h-px flex-1 bg-white/10' />
