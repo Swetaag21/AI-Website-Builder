@@ -1,1 +1,59 @@
 @import "tailwindcss";
+
+@theme {
+  --color-paper: #f8f8f4;
+  --color-ink: #192d27;
+  --color-muted: #53635d;
+  --color-brand: #164c3b;
+  --color-line: #dce2dc;
+  --font-sans: "Segoe UI", system-ui, sans-serif;
+}
+
+body { background: var(--color-paper); color: var(--color-ink); }
+button:enabled { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 3px; }
+.primary { background: var(--color-brand); color: white; }
+.primary:hover { background: #103c2f; }
+.display {
+  font: 400 clamp(2.5rem, 4.6vw, 4rem)/1.06 Georgia, serif;
+  letter-spacing: -.045em;
+}
+.coast {
+  background: #e5eee5 url('/coast.svg') no-repeat right bottom;
+  background-size: auto 100%;
+  padding: 3.5rem 4%;
+  border-radius: 14px;
+  overflow: hidden;
+}
+@media (max-width: 1150px) {
+  .coast { background-size: 52% auto; }
+  .coast p { max-width: 45%; }
+}
+@media (max-width: 760px) {
+  .coast { padding: 2rem 1.25rem 43vw; background-size: 100% auto; }
+  .coast p { max-width: none; }
+}
+
+@theme { --color-surface: #fff; }
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --color-paper: #101b1c;
+  --color-surface: #19292a;
+  --color-ink: #f1f5ef;
+  --color-muted: #b6c9c4;
+  --color-brand: #92dfbb;
+  --color-line: #394e4e;
+  --color-stone-100: #263b3c;
+  --color-stone-200: #304344;
+  --color-red-700: #ffaca3;
+  --color-rose-700: #ffb5c5;
+  --color-green-700: #92dfbb;
+  --color-emerald-700: #92dfbb;
+}
+[data-theme="night"] .primary { color: #102b21; }
+[data-theme="night"] .primary:hover { background: #afedce; }
+[data-theme="night"] .coast {
+  background-color: #203541;
+  background-image: url('/coast.svg#night');
+}
+iframe { color-scheme: light; }

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 310">
+<style>
+ #night:target ~ .day { display:none }
+ .stars { display:none }
+ #night:target ~ .stars { display:inline }
+ #night:target ~ .shore { filter:brightness(.64) hue-rotate(25deg) }
+ #night:target ~ .edge { fill:url(#dusk) }
+</style>
+<defs>
+ <linearGradient id="dusk"><stop stop-color="#203541"/><stop offset="1" stop-color="#203541" stop-opacity="0"/></linearGradient>
+ <linearGradient id="edge"><stop stop-color="#e5eee5"/><stop offset="1" stop-color="#e5eee5" stop-opacity="0"/></linearGradient>
+ <pattern id="lines" width="8" height="5" patternUnits="userSpaceOnUse"><path d="M0 1h8" stroke="#326553" stroke-width=".7"/></pattern>
+ <path id="pine" d="M0 0l-9 33 5-3-9 24 6-3-10 26 15-3v10h4V73l14 4-9-27 6 4-9-25 5 4Z"/>
+</defs>
+<g id="night"/>
+<g class="stars" fill="#ffecc1">
+ <circle cx="243" cy="114" r="44"/><circle cx="260" cy="101" r="41" fill="#203541"/>
+ <circle cx="87" cy="50" r="2"/><circle cx="185" cy="91" r="1.5"/><circle cx="336" cy="82" r="2"/>
+ <circle cx="468" cy="38" r="2"/><circle cx="234" cy="32" r="1.5"/><circle cx="150" cy="127" r="2"/>
+</g>
+<circle class="day" cx="243" cy="120" r="56" fill="#df8c59"/>
+<g class="shore">
+<path fill="#b2c8b6" d="M0 200q71-27 112-22l55-21 61 13 90-38 44 4 88-41 150 31v184H0Z"/>
+<path fill="#74a391" d="M0 223l95-19 78-9 144-36 66-3 52-31 165-12v197H0Z"/>
+<path fill="#f8f5e9" d="M0 222h600v88H0z"/>
+<path fill="url(#lines)" d="M0 222h600v88H0z"/>
+<path fill="#245344" d="M166 310l49-22 66-12-35-8 63-24-21-10 51-22 31-31 85-6 77-34 68 10v159Z"/>
+<path fill="#477c61" d="M288 234l51-22 31-31 85-6 77-34 68 10-7 22-110 10-99 12-22 24Z"/>
+<g stroke="#153e35" stroke-width="3" fill="#fffae9">
+<path d="M386 182l11-100h22l11 98Z"/><path d="M393 120h30l3 24h-36Z" fill="#c26641"/>
+<path d="M390 82h36v6h-36zM397 82V62h22v20Z"/>
+<path fill="#173f35" d="M389 62l19-14 19 14Z M408 49V38 M408 96v9 M408 160v10"/>
+<path d="M429 178v-25h41v24"/><path fill="#c26641" d="M423 154l12-14h29l12 14Z"/>
+</g>
+<g fill="#133a33"><use href="#pine" transform="translate(506 100) scale(.84)"/><use href="#pine" x="542" y="69"/><use href="#pine" transform="translate(580 34) scale(1.6)"/>
+<path d="M300 310l103-43 31-33 72-7 94-56v139Z"/>
+<use href="#pine" transform="translate(534 129) scale(1.5)"/><use href="#pine" transform="translate(474 194) scale(.7)"/></g>
+</g>
+<path class="day" fill="none" stroke="#173f35" stroke-width="2.5" d="M121 92q11 0 16 7 6-8 16-8m-6-23q7 0 11 5 4-6 12-6m-72 50q8 0 12 6 4-6 12-7"/>
+<rect class="edge" y="150" width="95" height="160" fill="url(#edge)"/></svg>

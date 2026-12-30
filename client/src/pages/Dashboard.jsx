@@ -1,164 +1,158 @@
-import { ArrowLeft, Check, Rocket, Share2 } from 'lucide-react'
-import React, { useEffect, useState } from 'react'
-import { motion } from "motion/react"
-import { useSelector } from 'react-redux'
-import { useNavigate } from 'react-router-dom'
+import { createElement, useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useDispatch, useSelector } from 'react-redux'
 import axios from 'axios'
+import { ArrowRight, Boxes, BriefcaseBusiness, Camera, Coins, CreditCard, LayoutDashboard,
+    LayoutTemplate, LogOut, Menu, PanelLeft, Plus, Settings, Store, X } from 'lucide-react'
+import { ThemeToggle, useTheme } from '../components/Theme'
+import WebsiteGrid from '../components/WebsiteGrid'
+import Generate from './Generate'
 import { serverUrl } from '../App'
-function Dashboard() {
-    const { userData } = useSelector(state => state.user)
+import { setUserData } from '../redux/userSlice'
+import './workspace.css'
+
+const navigation = [
+    ['Overview', '/', LayoutDashboard],
+    ['My Websites', '/dashboard', Boxes],
+    ['Templates', '/dashboard?view=templates', LayoutTemplate],
+    ['Billing', '/pricing', CreditCard],
+    ['Settings', '/dashboard?view=settings', Settings],
+]
+
+const templates = [
+    [Camera, 'Portfolio', 'A photography portfolio with a full-width featured photograph, a grid of selected work, a short bio and a contact section.'],
+    [Store, 'Restaurant', 'A restaurant website with a seasonal menu, opening hours, location and a prominent reservation link.'],
+    [BriefcaseBusiness, 'Agency', 'A design agency site with a short introduction, project case studies, services and a project enquiry form.'],
+    [LayoutTemplate, 'Landing page', 'A product landing page with a clear headline, a product preview, key benefits, pricing and frequently asked questions.'],
+]
+
+export default function Dashboard() {
+    const { userData: user } = useSelector(state => state.user)
+    const dispatch = useDispatch()
     const navigate = useNavigate()
-    const [websites, setWebsites] = useState(null)
-    const [loading, setLoading] = useState(false)
-    const [error, setError] = useState("")
-    const [copiedId, setCopiedId] = useState(null)
-    const handleDeploy = async (id) => {
-        try {
-            const result = await axios.get(`${serverUrl}/api/website/deploy/${id}`, { withCredentials: true })
-            window.open(`${result.data.url}`, "_blank")
-            setWebsites((prev) =>
-        prev.map((w) =>
-          w._id === id
-            ? { ...w, deployed: true, deployUrl: result.data.url }
-            : w
-        )
-      );
-        } catch (error) {
-            console.log(error)
-        }
-    }
+    const { pathname } = useLocation()
+    const [params] = useSearchParams()
+    const view = params.get('view')
+    const current = pathname === '/dashboard'
+        ? view === 'templates' ? 2 : view === 'settings' ? 4 : 1
+        : 0
+    const [collapsed, setCollapsed] = useState(false)
+    const drawer = useRef(null)
+    const input = useRef(null)
+    const [generating, setGenerating] = useState(false)
+    const [prompt, setPrompt] = useState('')
+    const [logoutError, setLogoutError] = useState(false)
+    const {night} = useTheme()
+    const name = user.name?.trim() || user.email || "Account"
+    const creating = pathname === '/generate'
 
     useEffect(() => {
-        const handleGetAllWebsites = async () => {
-            setLoading(true)
-            try {
+        drawer.current?.close()
+        if (creating) input.current?.focus()
+    }, [creating, pathname, view])
 
-                const result = await axios.get(`${serverUrl}/api/website/get-all`, { withCredentials: true })
-                setWebsites(result.data || [])
-                setLoading(false)
-            } catch (error) {
-                console.log(error)
-                setError(error.response.data.message)
-                setLoading(false)
-            }
+    async function logout() {
+        try {
+            await axios.get(serverUrl + '/api/auth/logout', { withCredentials: true })
+            dispatch(setUserData(null))
+            navigate('/')
+        } catch {
+            setLogoutError(true)
         }
-        handleGetAllWebsites()
-    }, [])
-
-    const handleCopy = async (site) => {
-        await navigator.clipboard.writeText(site.deployUrl)
-        setCopiedId(site._id)
-        setTimeout(() => setCopiedId(null), 2000)
     }
 
-    return (
-        <div className='min-h-screen bg-[#050505] text-white'>
-            <div className='sticky top-0 z-40 backdrop-blur-xl bg-black/50 border-b border-white/10'>
-                <div className='max-w-7xl mx-auto px-6 h-16 flex items-center justify-between'>
-                    <div className='flex items-center gap-4'>
-                        <button className='p-2 rounded-lg hover:bg-white/10 transition' onClick={() => navigate("/")}><ArrowLeft size={16} /></button>
-                        <h1 className='text-lg font-semibold'>Dashboard</h1>
-                    </div>
-                    <button className='px-4 py-2 rounded-lg bg-white text-black text-sm font-semibold hover:scale-105 transition' onClick={() => navigate("/generate")}>
-                        + New Website
-                    </button>
-                </div>
+    function chooseTemplate(text) {
+        if (prompt.trim() && prompt !== text && !window.confirm('Replace your current description with this template?')) return
+        setPrompt(text)
+        if (current !== 0) navigate('/generate')
+        else input.current?.focus()
+    }
+
+    function sidebar(compact) {
+        return <>
+            <Link to="/" className="wordmark" aria-label="GenWeb.ai home">
+                <img src="/mark.svg" width="31" height="31" alt="" />
+                {!compact && 'GenWeb.ai'}
+            </Link>
+            <nav aria-label="Workspace">
+                {navigation.map(([label, to, Icon], i) =>
+                    <Link key={label} to={to} title={label} aria-label={label}
+                        onClick={() => drawer.current.close()}
+                        aria-current={current === i ? 'page' : undefined}>
+                        {createElement(Icon, {size: 18})}{!compact && label}
+                    </Link>)}
+            </nav>
+            <div className="account">
+                <Link to="/dashboard?view=settings" onClick={() => drawer.current.close()} aria-label="Account settings" title={name}>
+                    {user.avatar ? <img alt="" referrerPolicy="no-referrer" src={user.avatar}/> :
+                        <span className="initial">{name[0].toUpperCase()}</span>}
+                    {!compact && <span className="min-w-0"><strong className="block truncate">{name}</strong>
+                        <span className="block truncate text-xs text-muted">{user.email}</span></span>}
+                </Link>
+                <button title="Sign out" aria-label="Sign out" onClick={logout}><LogOut size={17}/></button>
             </div>
-            <div className='max-w-7xl mx-auto px-6 py-10'>
-                <motion.div
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="mb-10"
-                >
-                    <p className='text-sm text-zinc-400 mb-1'>Welcome Back</p>
-                    <h1 className='text-3xl font-bold'>{userData.name}</h1>
-                </motion.div>
+            {logoutError && <p role="alert" className="text-red-700">Sign out failed. Try again.</p>}
+        </>
+    }
 
-                {loading && (
-                    <div className="mt-24 text-center text-zinc-400">Loading Your Websites...</div>
-                )}
-
-                {error && !loading && (
-                    <div className="mt-24 text-center text-red-400">{error}</div>
-                )}
-
-                {websites?.length == 0 && (
-                    <div className="mt-24 text-center text-zinc-400">You have no websites</div>
-                )}
-
-                {!loading && !error && websites?.length > 0 && (
-                    <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8'>
-                        {websites.map((w, i) => {
-
-                            const copied = copiedId === w._id
-
-                            return <motion.div
-                                key={i}
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: i * 0.05 }}
-                                whileHover={{ y: -6 }}
-                               
-                                className="rounded-2xl bg-white/5 border border-white/10 overflow-hidden hover:bg-white/10 transition flex flex-col"
-                            >
-                                <div className='relative h-40 bg-black cursor-pointer'  onClick={()=>navigate(`/editor/${w._id}`)}>
-                                    <iframe srcDoc={w.latestCode} className='absolute inset-0 w-[140%] h-[140%] scale-[0.72] origin-top-left pointer-events-none bg-white' />
-                                    <div className='absolute inset-0 bg-black/30' />
-                                </div>
-
-                                <div className='p-5 flex flex-col gap-4 flex-1'>
-                                    <h3 className='text-base font-semibold line-clamp-2'>{w.title}</h3>
-                                    <p className='text-xs text-zinc-400'>Last Updated {""}
-                                        {new Date(w.updatedAt).toLocaleDateString()}
-                                    </p>
-
-                                    {!w.deployed ? (
-                                        <button className=" mt-auto flex items-center justify-center gap-2
-                          px-4 py-2 rounded-xl text-sm font-semibold
-                          bg-gradient-to-r from-indigo-500 to-purple-500
-                          hover:scale-105 transition
-                        "
-                                            onClick={() => handleDeploy(w._id)}
-
-                                        ><Rocket size={18} /> Deploy</button>
-                                    ) : (<motion.button
-                                        whileTap={{ scale: 0.95 }}
-                                        onClick={() => handleCopy(w)}
-                                        className={`
-                          mt-auto flex items-center justify-center gap-2
-                          px-4 py-2 rounded-xl text-sm font-medium
-                          transition-all
-                          ${copied
-                                                ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                                                : "bg-white/10 hover:bg-white/20 border border-white/10"
-                                            }
-                        `}
-                                    >
-                                        { copied?(
-                                            <>
-                                            <Check size={14}/>
-                                            Link Copied
-                                            </>
-                                        ):
-                                        <>
-                                        <Share2 size={14}/>
-                                        Share Link
-                                        </>
-                                        }
-                                    </motion.button>)}
-
-                                </div>
-
-                            </motion.div>
-                        })}
-
-                    </div>
-                )}
-
-
+    return <div className={'workspace' + (collapsed ? ' compact' : '')}>
+        <aside className="rail">{sidebar(collapsed)}</aside>
+        <dialog ref={drawer} aria-label="Workspace navigation" onClick={e => {
+            if (e.target === drawer.current) drawer.current.close()
+        }}>
+            <div className="rail">
+                <button className="absolute top-4 right-3" aria-label="Close navigation" onClick={() => drawer.current.close()}><X size={20}/></button>
+                {sidebar(false)}
             </div>
+        </dialog>
+        <div className="min-w-0 flex-1">
+            <header className="workspace-bar">
+                <button className="desktop-toggle" aria-expanded={!collapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} onClick={() => setCollapsed(!collapsed)}><PanelLeft size={18}/></button>
+                <button className="mobile-toggle" aria-label="Open navigation" onClick={() => drawer.current.showModal()}><Menu size={20}/></button>
+                <span className="hidden sm:inline text-muted">Workspace</span>
+                <span className="hidden sm:inline text-muted">/</span>
+                <span className="truncate font-medium">{creating ? 'New website' : navigation[current][0]}</span>
+                <Link className="balance" to="/pricing" aria-label={user.credits + ' credits, buy more'}>
+                    <Coins size={16}/>{user.credits?.toLocaleString()} <span className="hidden sm:inline">credits</span><Plus size={14}/>
+                </Link>
+                <ThemeToggle/>
+            </header>
+            <main>
+                {current === 0 && <>
+                    <h1>{creating ? 'New website' : 'Welcome back, ' + name.split(/\s+/)[0]}</h1>
+                    <p className="subtitle">What would you like to build today?</p>
+                    <Generate prompt={prompt} setPrompt={setPrompt} input={input} loading={generating} setLoading={setGenerating}/>
+                    <div className="starters">
+                        <span>Start with</span>
+                        {templates.map(([Icon, label, text]) =>
+                            <button key={label} disabled={generating} onClick={() => chooseTemplate(text)}>{createElement(Icon, {size: 14})}{label}</button>)}
+                    </div>
+                </>}
+                {current === 1 && <div className="section-row">
+                    <h1>My Websites</h1>
+                    <Link className="primary action" to="/generate"><Plus size={16}/>New website</Link>
+                </div>}
+                {current <= 1 && !creating && <WebsiteGrid recent={current === 0}/>}
+                {current === 2 && <>
+                    <h1>Templates</h1>
+                    <p className="subtitle">Choose a starting description. You can edit it before generating your website.</p>
+                    <div className="grid sm:grid-cols-2 gap-4">
+                        {templates.map(([Icon, label, text]) => <button key={label} disabled={generating} className="template" onClick={() => chooseTemplate(text)}>
+                            {createElement(Icon, {size: 21})}<strong>{label}</strong><span>{text}</span>
+                            <span className="flex items-center gap-2 text-brand">Use template <ArrowRight size={15}/></span>
+                        </button>)}
+                    </div>
+                </>}
+                {current === 4 && <>
+                    <h1>Settings</h1>
+                    <div className="preferences">
+                        <div><div className="min-w-0 break-words"><strong>{name}</strong><p>{user.email}</p></div><button className="action shrink-0" onClick={logout}>Sign out</button></div>
+                        <div>Appearance · {night ? 'Night' : 'Day'}<ThemeToggle/></div>
+                        <div><span className="capitalize">{user.plan} plan</span><Link className="action" to="/pricing">Buy credits</Link></div>
+                    </div>
+                    {logoutError && <p role="alert">Sign out failed. Try again.</p>}
+                </>}
+            </main>
         </div>
-    )
+    </div>
 }
-
-export default Dashboard

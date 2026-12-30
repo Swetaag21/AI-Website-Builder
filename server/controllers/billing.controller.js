@@ -30,7 +30,7 @@ try {
         credits:plan.credits,
         plan:plan.plan
     },
-    success_url:`${process.env.FRONTEND_URL}/`,
+    success_url:`${process.env.FRONTEND_URL}/?checkout_session={CHECKOUT_SESSION_ID}`,
     cancel_url:`${process.env.FRONTEND_URL}/pricing`
 
    })

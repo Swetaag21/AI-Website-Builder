@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 const userSchema=new mongoose.Schema({
+    creditedSessions:{type:[String],default:undefined,select:false},
     name:{
         type:String,
         required:true

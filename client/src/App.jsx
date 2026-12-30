@@ -1,10 +1,9 @@
 import React from 'react'
-import {BrowserRouter, Navigate, Route, Routes} from "react-router-dom"
+import {BrowserRouter, Route, Routes} from "react-router-dom"
 import Home from './pages/Home'
 import useGetCurrentUser from './hooks/useGetCurrentUser'
 import { useSelector } from 'react-redux'
 import Dashboard from './pages/Dashboard'
-import Generate from './pages/Generate'
 import WebsiteEditor from './pages/Editor'
 import LiveSite from './pages/LiveSite'
 import Pricing from './pages/Pricing'
@@ -13,15 +12,18 @@ export const serverUrl = import.meta.env.PROD
   : import.meta.env.VITE_SERVER_URL || "http://localhost:8000"
 
 function App() {
-  useGetCurrentUser()
+  const {notice, pending} = useGetCurrentUser()
   const {userData}=useSelector(state=>state.user)
+  const workspace = userData ? <Dashboard key={userData._id}/> : pending
+    ? <div role="status" className="p-10 text-muted">Loading workspace…</div> : <Home/>
   return (
    <BrowserRouter>
+   {notice && <div role="status" className="bg-zinc-900 p-3 text-center text-white">{notice}</div>}
    <Routes>
-    <Route path='/' element={<Home/>}/>
-    <Route path='/dashboard' element={userData?<Dashboard/>:<Home/>}/>
-     <Route path='/generate' element={userData?<Generate/>:<Home/>}/>
-     <Route path='/editor/:id' element={userData?<WebsiteEditor/>:<Home/>}/>
+    <Route path='/' element={workspace}/>
+    <Route path='/dashboard' element={workspace}/>
+     <Route path='/generate' element={workspace}/>
+     <Route path='/editor/:id' element={userData?<WebsiteEditor/>:workspace}/>
       <Route path='/site/:id' element={<LiveSite/>}/>
        <Route path='/pricing' element={<Pricing/>}/>
    </Routes>
